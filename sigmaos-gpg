@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# sigmaos-gpg — GnuPG key management for SigmaOS.
+# Thin wrapper over gpg(1) with sane defaults for listing, gen hints,
+# signing, verification, and public-key export/import.
+# Inspired by seahorse (GNOME Passwords & Keys) and `gpg --list-keys`.
+#
+# Commands:
+#   sigmaos-gpg list [FILTER]   List public keys (optionally filtered)
+#   sigmaos-gpg secret          List secret keys + subkeys
+#   sigmaos-gpg gen NAME EMAIL  Generate a key (interactive, guided flags)
+#   sigmaos-gpg sign FILE       Detached-sign FILE -> FILE.sig
+#   sigmaos-gpg verify FILE [SIG]  Verify a signature
+#   sigmaos-gpg encrypt FILE RECIPIENT  Encrypt to recipient
+#   sigmaos-gpg export EMAIL [FILE]  Export public key (ascii-armored)
+#   sigmaos-gpg fingerprint EMAIL   Show fingerprint
+#   -h, --help                Show this help
+#
+# Exit code: 0 ok, 1 usage/error, 2 gpg missing.
+
+set -u
+PROG="sigmaos-gpg"
+GPG="${SIGMAOS_GPG:-gpg}"
+GPG_TTY_BIN="${SIGMAOS_GPG_TTY:-gpg}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  list [F]        List public keys, optional filter
+  secret          List secret keys
+  gen NAME EMAIL  Generate key (batch mode; passphrase via gpg-agent/pinentry)
+  sign FILE       Detached-sign FILE -> FILE.sig
+  verify FILE [SIG]  Verify signature (auto-detects .sig/.asc)
+  encrypt FILE RECIPIENT  Encrypt FILE to RECIPIENT -> FILE.gpg
+  export EMAIL [FILE]  Export ascii-armored public key
+  fingerprint EMAIL    Show fingerprint(s)
+  -h, --help      Show this help
+EOF
+}
+
+have_gpg() {
+    command -v "$GPG" >/dev/null 2>&1 || {
+        echo "$PROG: gpg not installed (sudo pacman -S gnupg)" >&2; return 2; }
+}
+
+cmd_list() {
+    have_gpg || return 2
+    if [[ -n "${1:-}" ]]; then
+        "$GPG" --list-keys --with-subkey-fingerprints "$1" 2>&1
+    else
+        "$GPG" --list-keys --with-subkey-fingerprints 2>&1
+    fi
+}
+
+cmd_secret() { have_gpg || return 2; "$GPG" --list-secret-keys --with-subkey-fingerprints 2>&1; }
+
+cmd_gen() {
+    have_gpg || return 2
+    local name="${1:-}" email="${2:-}"
+    [[ -z "$name" || -z "$email" ]] && { echo "Usage: $PROG gen NAME EMAIL" >&2; return 1; }
+    # Batch generation; passphrase is collected by pinentry unless
+    # --passphrase is provided via SIGMAOS_GPG_PASSPHRASE (discouraged).
+    local args=(--batch --gen-key)
+    if [[ -n "${SIGMAOS_GPG_PASSPHRASE:-}" ]]; then
+        args+=(--pinentry-mode loopback --passphrase "$SIGMAOS_GPG_PASSPHRASE")
+    else
+        args+=(--pinentry-mode ask)
+    fi
+    printf 'Key-Type: RSA\nKey-Length: 4096\nSubkey-Type: RSA\nSubkey-Length: 4096\nName-Real: %s\nName-Email: %s\nExpire-Date: 2y\n%%commit\n' \
+        "$name" "$email" | "$GPG" "${args[@]}" 2>&1
+}
+
+cmd_sign() {
+    have_gpg || return 2
+    local f="${1:-}"
+    [[ -f "$f" ]] || { echo "$PROG: no such file: $f" >&2; return 1; }
+    "$GPG" --batch --yes --detach-sign --output "$f.sig" "$f" && echo "signed: $f.sig"
+}
+
+cmd_verify() {
+    have_gpg || return 2
+    local f="${1:-}" sig="${2:-}"
+    [[ -f "$f" ]] || { echo "$PROG: no such file: $f" >&2; return 1; }
+    if [[ -z "$sig" ]]; then
+        for c in "$f.sig" "$f.asc"; do [[ -f "$c" ]] && { sig="$c"; break; }; done
+    fi
+    if [[ -n "$sig" && -f "$sig" ]]; then
+        "$GPG" --verify "$sig" "$f" 2>&1
+    else
+        "$GPG" --verify "$f" 2>&1
+    fi
+}
+
+cmd_encrypt() {
+    have_gpg || return 2
+    local f="${1:-}" r="${2:-}"
+    [[ -f "$f" && -n "$r" ]] || { echo "Usage: $PROG encrypt FILE RECIPIENT" >&2; return 1; }
+    "$GPG" --batch --yes --trust-model always --encrypt --recipient "$r" --output "$f.gpg" "$f" && echo "encrypted: $f.gpg"
+}
+
+cmd_export() {
+    have_gpg || return 2
+    local id="${1:-}" out="${2:-}"
+    [[ -n "$id" ]] || { echo "Usage: $PROG export EMAIL [FILE]" >&2; return 1; }
+    if [[ -n "$out" ]]; then
+        "$GPG" --armor --export "$id" > "$out" && echo "exported: $out"
+    else
+        "$GPG" --armor --export "$id"
+    fi
+}
+
+cmd_fingerprint() {
+    have_gpg || return 2
+    local id="${1:-}"
+    [[ -n "$id" ]] || { echo "Usage: $PROG fingerprint EMAIL" >&2; return 1; }
+    "$GPG" --fingerprint "$id" 2>&1
+}
+
+case "${1:-list}" in
+    list)      shift; cmd_list "$@" ;;
+    secret)    cmd_secret ;;
+    gen)       shift; cmd_gen "$@" ;;
+    sign)      shift; cmd_sign "$@" ;;
+    verify)    shift; cmd_verify "$@" ;;
+    encrypt)   shift; cmd_encrypt "$@" ;;
+    export)    shift; cmd_export "$@" ;;
+    fingerprint) shift; cmd_fingerprint "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")        cmd_list ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
