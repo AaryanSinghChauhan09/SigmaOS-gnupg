@@ -1,6 +1,6 @@
 ---
 name: sigmaos-gnupg-maintenance
-description: Maintain SigmaOS-gnupg (sigmaos): GnuPG wrapper — keys, sign, verify, encrypt, export.
+description: "Maintain SigmaOS-gnupg (sigmaos): GnuPG wrapper — keys, sign, verify, encrypt, export."
 ---
 
 # SigmaOS-gnupg Maintenance & Parity Skill
