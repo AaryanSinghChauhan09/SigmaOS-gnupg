@@ -4,7 +4,7 @@ GnuPG wrapper — keys, sign, verify, encrypt, export.
 
 ## Overview
 
-`SigmaOS-gnupg` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-gnupg` — GnuPG wrapper — keys, sign, verify, encrypt, export. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
