@@ -1,12 +1,11 @@
 # Changelog
 
-All notable changes to `SigmaOS-gnupg` are documented in this file.
-
-The format is based on Keep a Changelog, and this project adheres to
-Semantic Versioning for its component contract.
-
-## [Unreleased]
+## Unreleased
 
 ### Added
 
-- Initial SigmaOS component implementation: GnuPG wrapper — keys, sign, verify, encrypt, export.
+- initial gnupg component (2026-12-06, `eec0b0c`)
+
+### Changed
+
+- tools-sigmaos.sh: replace stub with working interconnect tool (2026-12-08, `03ce065`)
