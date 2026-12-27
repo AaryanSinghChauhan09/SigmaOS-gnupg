@@ -2,8 +2,8 @@
 
 - **Description:** GnuPG wrapper — keys, sign, verify, encrypt, export.
 - **Kind:** system_tool
-- **Language:** Rust · **Maturity:** Stable
-- **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-gpg`
+- **Language:** shell · **Maturity:** Stable
+- **Implementation:** shell tool(s): `sigmaos-gpg`
 - **Tests:** `tests/` present
 - **Provides:** `security`
 
@@ -30,10 +30,6 @@ bash -n clean; live keyring listed
 ## Quick start
 
 ```sh
-(no build recipe — see AGENTS.md)
-```
-
-```sh
 ./sigmaos-gpg --help
 ```
 
@@ -45,7 +41,8 @@ bash -n clean; live keyring listed
 ## Build & Test
 
 ```sh
-(no build recipe — see AGENTS.md)
+bash -n sigmaos-gpg
+./sigmaos-gpg
 ```
 
 ## Agent notes
