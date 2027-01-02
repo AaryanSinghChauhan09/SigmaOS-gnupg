@@ -1,6 +1,7 @@
 ## SigmaOS-gnupg
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-gnupg — Development Plan
 - [gnupg_Wiki](gnupg_Wiki.md) — SigmaOS-gnupg Component Wiki
 
 ## Fleet
